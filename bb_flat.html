@@ -1,0 +1,406 @@
+﻿<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>報表一｜自訂追蹤清單 (TrackingStock.txt)：布林下軌「下彎轉走平」(-0.25% ~ +0.25%) (2026-12-21)</title>
+<style>
+  :root { --bg:#0b1120; --card:#151f32; --card2:#1c2942; --border:#2b3b55; --text:#e2e8f0; --muted:#94a3b8; --up:#ef4444; --dn:#22c55e; --accent:#38bdf8; --warn:#f59e0b; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:22px 24px 48px; background:var(--bg); color:var(--text); font-family:"Segoe UI","Microsoft JhengHei",sans-serif; }
+  .topbar { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap; margin-bottom:14px; }
+  h1 { margin:0 0 6px; font-size:22px; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .pill-count { background:rgba(56,189,248,0.16); color:var(--accent); border:1px solid var(--accent); padding:2px 10px; border-radius:999px; font-size:13px; }
+  .switch-btn { display:inline-block; text-decoration:none; background:var(--card2); color:var(--text); border:1px solid var(--border); padding:8px 14px; border-radius:8px; font-size:13px; font-weight:600; transition:all .15s; }
+  .switch-btn:hover { border-color:var(--accent); color:var(--accent); }
+  .sub { color:var(--muted); font-size:13px; margin-bottom:16px; line-height:1.65; background:var(--card); border:1px solid var(--border); border-left:4px solid var(--accent); border-radius:8px; padding:12px 14px; }
+  .sub code { background:#0b1120; padding:2px 6px; border-radius:4px; color:#cbd5e1; }
+  .controls { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:16px; }
+  .controls input, .controls select { background:var(--card); color:var(--text); border:1px solid var(--border); border-radius:7px; padding:7px 11px; font-size:13px; }
+  .chip { background:var(--card); color:var(--muted); border:1px solid var(--border); border-radius:999px; padding:6px 12px; font-size:12px; cursor:pointer; user-select:none; }
+  .chip.active { background:rgba(56,189,248,0.18); color:var(--accent); border-color:var(--accent); font-weight:600; }
+  .summary-wrap { overflow-x:auto; background:var(--card); border:1px solid var(--border); border-radius:10px; margin-bottom:24px; max-height:440px; overflow-y:auto; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { padding:8px 10px; text-align:right; border-bottom:1px solid var(--border); white-space:nowrap; }
+  th { background:#0e172a; color:var(--muted); font-weight:600; position:sticky; top:0; z-index:2; }
+  td.left, th.left { text-align:left; }
+  tbody tr:hover { background:#23324d; cursor:pointer; }
+  .badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:600; }
+  .badge-main { background:rgba(56,189,248,0.16); color:#38bdf8; border:1px solid rgba(56,189,248,0.45); }
+  .badge-hot  { background:rgba(239,68,68,0.16); color:#f87171; border:1px solid rgba(239,68,68,0.45); }
+  .badge-warm { background:rgba(245,158,11,0.16); color:#fbbf24; border:1px solid rgba(245,158,11,0.45); }
+  .ind-tag { display:inline-block; padding:1px 7px; border-radius:4px; font-size:11px; background:#0e172a; color:#cbd5e1; border:1px solid #2b3b55; }
+  .pos { color:#f87171; }
+  .neg { color:#4ade80; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(560px, 1fr)); gap:18px; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:14px 16px; position:relative; }
+  .card-head { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:6px; gap:8px; flex-wrap:wrap; }
+  .stock-title { font-size:17px; font-weight:700; }
+  .stock-meta { font-size:12px; color:var(--muted); }
+  .kpi-row { display:flex; gap:12px; flex-wrap:wrap; font-size:12px; color:var(--muted); margin-bottom:8px; }
+  .kpi-row b { color:var(--text); }
+  .hover-bar { font-size:12px; color:#cbd5e1; background:#0e172a; border:1px solid #24324a; border-radius:6px; padding:5px 9px; margin-bottom:7px; min-height:26px; display:flex; gap:12px; flex-wrap:wrap; align-items:center; }
+  .hover-bar span b { color:#fff; }
+  canvas { width:100%; display:block; background:#0a101d; border-radius:8px; border:1px solid #243044; cursor:crosshair; }
+  .legend { display:flex; gap:12px; font-size:11px; color:var(--muted); margin-top:7px; flex-wrap:wrap; }
+  .dot { display:inline-block; width:9px; height:9px; border-radius:2px; margin-right:4px; vertical-align:middle; }
+  .empty { text-align:center; padding:40px; color:var(--muted); }
+  @media (max-width: 640px) { .grid { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div>
+      <h1>報表一｜自訂追蹤清單 (TrackingStock.txt)：布林下軌「下彎轉走平」(-0.25% ~ +0.25%) <span class="pill-count" id="shownCount">1 檔</span></h1>
+    </div>
+    <a class="switch-btn" href="tracking_report_2_hookup_2026-12-21.html">切換至：報表二：下軌開始上勾 (39 檔) →</a>
+  </div>
+
+  <div class="sub">
+    資料最新日期：<b>2026-12-21</b> ｜ 股票池：<b>自訂追蹤清單 (TrackingStock.txt)</b>（有效 388 檔）｜ 布林參數：<b>20日均線 ± 2σ（母體標準差）</b><br>
+    下通道斜率定義：<code>(Lower[t] - Lower[t-1]) / Lower[t-1]</code><br>
+    篩選條件：先前 10 日下軌均斜率 ≤ -0.25%、最陡 ≤ -0.50%、累積跌幅 ≤ -2.0%；近 3 日收斂趨平且今日斜率介於 <b>-0.25% ～ +0.25%</b>、5日均量 ≥ 100 張。
+  </div>
+
+  <div class="controls">
+    <input type="text" id="searchInput" placeholder="搜尋代號、名稱或產業...">
+    <select id="industrySelect">
+      <option value="ALL">全部產業別</option>
+    </select>
+    <select id="sortSelect">
+      <option value="default">預設排序</option>
+      <option value="slope_desc">今日下軌斜率：高 → 低</option>
+      <option value="slope_abs">今日下軌斜率：最接近 0</option>
+      <option value="vol_desc">5日均量：高 → 低</option>
+      <option value="pctb_asc">%B 位階：低 → 高 (靠下軌優先)</option>
+      <option value="pctb_desc">%B 位階：高 → 低 (已站上中軌)</option>
+    </select>
+    <span class="chip" data-filter="vol1000">5日均量 ≥ 1,000 張</span>
+    <span class="chip" data-filter="below_ma">股價在中軌下 (%B &lt; 50%)</span>
+    <span class="chip" data-filter="above_ma">股價站上中軌 (%B ≥ 50%)</span>
+  </div>
+
+  <div class="summary-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th class="left">代號 / 名稱</th>
+          <th class="left">產業別</th>
+          <th class="left">狀態分類</th>
+          <th>收盤價</th>
+          <th>今日漲跌</th>
+          <th>20MA</th>
+          <th>下軌</th>
+          <th>%B</th>
+          <th>5日均量(張)</th>
+          <th>先前均斜率</th>
+          <th>先前下軌跌幅</th>
+          <th>T-2 斜率</th>
+          <th>T-1 斜率</th>
+          <th>今日斜率</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+
+  <div class="grid" id="cards"></div>
+
+<script>
+const ALL_STOCKS = [{"stock_id":"6823","stock_name":"濾能","market":"上櫃","industry":"半導體業","last_date":"2026-12-21","tag":"B (收斂趨平)","score":49.4,"pos_run_days":0,"close":42.4,"ma20":43.18,"upper20":47.59,"lower20":38.78,"pct_b":41.1,"bandwidth_pct":20.4,"avg_vol_5d_lots":161,"chg_1d_pct":0,"chg_5d_pct":6.53,"rebound_15d_pct":18.27,"slope_T2_pct":0.539,"slope_T1_pct":-0.237,"slope_T_pct":-0.205,"recent_avg_pct":0.033,"prior_avg_pct":-0.446,"prior_min_pct":-1.695,"prior_cum_drop_pct":-4.39,"prior_neg_days":7,"slope_7d_seq":"+0.63% -\u003e -0.97% -\u003e -1.69% -\u003e -0.08% -\u003e +0.54% -\u003e -0.24% -\u003e -0.20%","series":[{"date":"2026-10-27","o":56.5,"h":57.1,"l":55.2,"c":55.3,"v":63,"ma":59.83,"up":63.08,"lo":56.58,"slope":-1.712},{"date":"2026-10-28","o":57,"h":57,"l":56.1,"c":56.1,"v":7,"ma":59.62,"up":63.25,"lo":56,"slope":-1.027},{"date":"2026-10-29","o":57.5,"h":57.5,"l":57.5,"c":57.5,"v":1,"ma":59.49,"up":63.23,"lo":55.76,"slope":-0.424},{"date":"2026-10-30","o":55.5,"h":57.4,"l":54.9,"c":55.9,"v":31,"ma":59.14,"up":62.83,"lo":55.45,"slope":-0.546},{"date":"2026-11-02","o":56.5,"h":56.5,"l":55.9,"c":56.4,"v":17,"ma":58.92,"up":62.71,"lo":55.13,"slope":-0.579},{"date":"2026-11-03","o":57.2,"h":57.2,"l":54.7,"c":54.9,"v":16,"ma":58.63,"up":62.7,"lo":54.56,"slope":-1.048},{"date":"2026-11-04","o":56.6,"h":56.6,"l":53.4,"c":54.4,"v":40,"ma":58.3,"up":62.6,"lo":53.99,"slope":-1.032},{"date":"2026-11-05","o":56.4,"h":56.4,"l":50,"c":54.4,"v":188,"ma":57.98,"up":62.43,"lo":53.52,"slope":-0.882},{"date":"2026-11-06","o":49,"h":51.9,"l":49,"c":51.2,"v":156,"ma":57.48,"up":62.57,"lo":52.38,"slope":-2.127},{"date":"2026-11-09","o":52.7,"h":55,"l":51.2,"c":53.1,"v":81,"ma":57.12,"up":62.39,"lo":51.85,"slope":-1.016},{"date":"2026-11-10","o":53.7,"h":54.4,"l":51.5,"c":53.5,"v":64,"ma":56.81,"up":62.17,"lo":51.45,"slope":-0.762},{"date":"2026-11-11","o":54.1,"h":54.1,"l":49.6,"c":52.1,"v":193,"ma":56.44,"up":62.04,"lo":50.85,"slope":-1.164},{"date":"2026-11-12","o":52,"h":54.1,"l":51,"c":52.2,"v":41,"ma":56.02,"up":61.52,"lo":50.51,"slope":-0.681},{"date":"2026-11-13","o":51.1,"h":54.9,"l":51.1,"c":54.9,"v":70,"ma":55.72,"up":60.76,"lo":50.67,"slope":0.322},{"date":"2026-11-16","o":56.4,"h":56.4,"l":51.6,"c":51.6,"v":37,"ma":55.32,"up":60.34,"lo":50.29,"slope":-0.736},{"date":"2026-11-17","o":52.5,"h":53.1,"l":50,"c":51,"v":60,"ma":54.87,"up":59.76,"lo":49.98,"slope":-0.629},{"date":"2026-11-18","o":52.6,"h":52.6,"l":50.5,"c":50.5,"v":72,"ma":54.44,"up":59.26,"lo":49.61,"slope":-0.729},{"date":"2026-11-19","o":51.8,"h":51.8,"l":47.45,"c":48.7,"v":88,"ma":53.94,"up":58.95,"lo":48.92,"slope":-1.405},{"date":"2026-11-20","o":44,"h":48.5,"l":43.85,"c":45,"v":161,"ma":53.28,"up":59.26,"lo":47.29,"slope":-3.317},{"date":"2026-11-23","o":46.45,"h":46.45,"l":42.5,"c":44.9,"v":49,"ma":52.68,"up":59.45,"lo":45.91,"slope":-2.937},{"date":"2026-11-24","o":48.95,"h":49.25,"l":46.55,"c":48.1,"v":82,"ma":52.32,"up":59.26,"lo":45.38,"slope":-1.15},{"date":"2026-11-25","o":48.25,"h":48.25,"l":43.3,"c":43.3,"v":81,"ma":51.68,"up":59.42,"lo":43.94,"slope":-3.177},{"date":"2026-11-26","o":43.3,"h":44.15,"l":41.2,"c":43.4,"v":141,"ma":50.98,"up":59.03,"lo":42.92,"slope":-2.317},{"date":"2026-11-27","o":43.4,"h":43.85,"l":41.1,"c":42.5,"v":81,"ma":50.3,"up":58.83,"lo":41.78,"slope":-2.646},{"date":"2026-11-30","o":42.7,"h":45.2,"l":42.5,"c":43.9,"v":93,"ma":49.68,"up":58.16,"lo":41.2,"slope":-1.385},{"date":"2026-12-01","o":44.05,"h":47,"l":43.9,"c":45.4,"v":120,"ma":49.2,"up":57.52,"lo":40.89,"slope":-0.764},{"date":"2026-12-02","o":45.75,"h":45.75,"l":43.5,"c":44.6,"v":93,"ma":48.72,"up":56.9,"lo":40.53,"slope":-0.885},{"date":"2026-12-03","o":45.55,"h":45.55,"l":44,"c":44.7,"v":45,"ma":48.23,"up":56.16,"lo":40.3,"slope":-0.557},{"date":"2026-12-04","o":44.95,"h":45,"l":43.75,"c":44.6,"v":39,"ma":47.9,"up":55.86,"lo":39.94,"slope":-0.887},{"date":"2026-12-07","o":44.6,"h":44.9,"l":42,"c":44,"v":81,"ma":47.44,"up":55.2,"lo":39.69,"slope":-0.63},{"date":"2026-12-08","o":43.85,"h":45.25,"l":41.7,"c":43.65,"v":181,"ma":46.95,"up":54.35,"lo":39.56,"slope":-0.339},{"date":"2026-12-09","o":43.6,"h":45,"l":43.05,"c":44,"v":50,"ma":46.55,"up":53.65,"lo":39.44,"slope":-0.289},{"date":"2026-12-10","o":44.1,"h":46.8,"l":44.1,"c":45.4,"v":45,"ma":46.21,"up":52.83,"lo":39.58,"slope":0.355},{"date":"2026-12-11","o":41.05,"h":44.5,"l":41,"c":41,"v":82,"ma":45.51,"up":51.19,"lo":39.83,"slope":0.63},{"date":"2026-12-14","o":42.35,"h":42.35,"l":39.8,"c":39.8,"v":43,"ma":44.92,"up":50.4,"lo":39.45,"slope":-0.969},{"date":"2026-12-15","o":39.2,"h":39.7,"l":35.85,"c":38.1,"v":314,"ma":44.28,"up":49.78,"lo":38.78,"slope":-1.695},{"date":"2026-12-16","o":38,"h":41.9,"l":36.3,"c":40,"v":155,"ma":43.75,"up":48.76,"lo":38.75,"slope":-0.081},{"date":"2026-12-17","o":39.95,"h":42.7,"l":39.95,"c":42.45,"v":100,"ma":43.44,"up":47.92,"lo":38.96,"slope":0.539},{"date":"2026-12-18","o":42.4,"h":45.75,"l":41.55,"c":42.4,"v":82,"ma":43.31,"up":47.76,"lo":38.86,"slope":-0.237},{"date":"2026-12-21","o":46.2,"h":46.2,"l":41.3,"c":42.4,"v":153,"ma":43.18,"up":47.59,"lo":38.78,"slope":-0.205}]}];
+const MODE = "flat";
+const FLAT_DAYS = 3;
+
+const state = { search: "", industry: "ALL", sort: "default", vol1000: false, maPos: "all" };
+
+// Populate industry dropdown
+const indCounts = {};
+ALL_STOCKS.forEach(s => { indCounts[s.industry] = (indCounts[s.industry] || 0) + 1; });
+const indSelect = document.getElementById("industrySelect");
+Object.entries(indCounts).sort((a,b) => b[1] - a[1]).forEach(([ind, cnt]) => {
+  const opt = document.createElement("option");
+  opt.value = ind;
+  opt.textContent = ind + " (" + cnt + ")";
+  indSelect.appendChild(opt);
+});
+
+function fmtPct(v, d=2) {
+  return (v > 0 ? "+" : "") + v.toFixed(d) + "%";
+}
+function badgeClass(tag) {
+  if (tag.includes("標準") || tag.includes("首日")) return "badge badge-main";
+  if (tag.includes("強勢") || tag.includes("微揚")) return "badge badge-hot";
+  return "badge badge-warm";
+}
+
+function getFiltered() {
+  let list = ALL_STOCKS.filter(st => {
+    if (state.industry !== "ALL" && st.industry !== state.industry) return false;
+    if (state.search) {
+      const q = state.search.toLowerCase();
+      if (!st.stock_id.toLowerCase().includes(q) &&
+          !st.stock_name.toLowerCase().includes(q) &&
+          !st.industry.toLowerCase().includes(q)) return false;
+    }
+    if (state.vol1000 && st.avg_vol_5d_lots < 1000) return false;
+    if (state.maPos === "below" && st.pct_b >= 50) return false;
+    if (state.maPos === "above" && st.pct_b < 50) return false;
+    return true;
+  });
+
+  if (state.sort === "slope_desc") list.sort((a,b) => b.slope_T_pct - a.slope_T_pct);
+  else if (state.sort === "slope_abs") list.sort((a,b) => Math.abs(a.slope_T_pct) - Math.abs(b.slope_T_pct));
+  else if (state.sort === "vol_desc") list.sort((a,b) => b.avg_vol_5d_lots - a.avg_vol_5d_lots);
+  else if (state.sort === "pctb_asc") list.sort((a,b) => a.pct_b - b.pct_b);
+  else if (state.sort === "pctb_desc") list.sort((a,b) => b.pct_b - a.pct_b);
+  return list;
+}
+
+function render() {
+  const list = getFiltered();
+  document.getElementById("shownCount").textContent = list.length + " 檔";
+  const tbody = document.getElementById("tbody");
+  const cards = document.getElementById("cards");
+  tbody.innerHTML = "";
+  cards.innerHTML = "";
+
+  if (list.length === 0) {
+    cards.innerHTML = '<div class="empty">目前篩選條件下沒有符合的標的。</div>';
+    return;
+  }
+
+  list.forEach((st, idx) => {
+    const tr = document.createElement("tr");
+    tr.onclick = () => document.getElementById("card-" + st.stock_id).scrollIntoView({behavior:"smooth", block:"center"});
+    const chgCls = st.chg_1d_pct > 0 ? "pos" : (st.chg_1d_pct < 0 ? "neg" : "");
+    const slCls = st.slope_T_pct > 0.25 ? "pos" : (st.slope_T_pct < -0.25 ? "neg" : "");
+    tr.innerHTML =
+      '<td class="left"><b>' + st.stock_id + '</b> ' + st.stock_name + '</td>' +
+      '<td class="left"><span class="ind-tag">' + st.industry + '</span></td>' +
+      '<td class="left"><span class="' + badgeClass(st.tag) + '">' + st.tag + '</span></td>' +
+      '<td><b>' + st.close.toFixed(2) + '</b></td>' +
+      '<td class="' + chgCls + '">' + fmtPct(st.chg_1d_pct) + '</td>' +
+      '<td>' + st.ma20.toFixed(2) + '</td>' +
+      '<td>' + st.lower20.toFixed(2) + '</td>' +
+      '<td>' + st.pct_b.toFixed(1) + '%</td>' +
+      '<td>' + st.avg_vol_5d_lots.toLocaleString() + '</td>' +
+      '<td class="neg">' + fmtPct(st.prior_avg_pct) + '</td>' +
+      '<td class="neg">' + fmtPct(st.prior_cum_drop_pct) + '</td>' +
+      '<td>' + fmtPct(st.slope_T2_pct) + '</td>' +
+      '<td>' + fmtPct(st.slope_T1_pct) + '</td>' +
+      '<td class="' + slCls + '"><b>' + fmtPct(st.slope_T_pct) + '</b></td>';
+    tbody.appendChild(tr);
+
+    const card = document.createElement("div");
+    card.className = "card";
+    card.id = "card-" + st.stock_id;
+    const lastBar = st.series[st.series.length - 1];
+    card.innerHTML =
+      '<div class="card-head">' +
+        '<div><span class="stock-title">' + st.stock_id + ' ' + st.stock_name + '</span> ' +
+        '<span class="ind-tag">' + st.industry + '</span> ' +
+        '<span class="stock-meta">(' + st.market + ' ｜ 收 ' + st.close.toFixed(2) + ' <span class="' + chgCls + '">' + fmtPct(st.chg_1d_pct) + '</span>)</span></div>' +
+        '<span class="' + badgeClass(st.tag) + '">' + st.tag + '</span>' +
+      '</div>' +
+      '<div class="kpi-row">' +
+        '<span>今日斜率 <b class="' + slCls + '">' + fmtPct(st.slope_T_pct, 2) + '</b></span>' +
+        '<span>前日斜率 <b>' + fmtPct(st.slope_T1_pct, 2) + '</b></span>' +
+        '<span>先前10日均 <b class="neg">' + fmtPct(st.prior_avg_pct, 2) + '</b></span>' +
+        '<span>5日均量 <b>' + st.avg_vol_5d_lots.toLocaleString() + ' 張</b></span>' +
+        '<span>%B <b>' + st.pct_b.toFixed(1) + '%</b></span>' +
+        '<span>15日低點反彈 <b>+' + st.rebound_15d_pct.toFixed(1) + '%</b></span>' +
+      '</div>' +
+      '<div class="hover-bar" id="hb-' + idx + '">' + formatHover(lastBar) + '</div>' +
+      '<canvas id="cv-' + idx + '" width="1080" height="560"></canvas>' +
+      '<div class="legend">' +
+        '<span><i class="dot" style="background:#ef4444"></i>紅K / 正斜率</span>' +
+        '<span><i class="dot" style="background:#22c55e"></i>綠K / 負斜率</span>' +
+        '<span><i class="dot" style="background:#f59e0b"></i>20MA 中軌</span>' +
+        '<span><i class="dot" style="background:#64748b"></i>布林上軌 (+2σ)</span>' +
+        '<span><i class="dot" style="background:' + (MODE === "hook" ? "#fb7185" : "#38bdf8") + '"></i>布林下軌 (-2σ，重點觀察)</span>' +
+        '<span><i class="dot" style="background:rgba(250,204,21,0.5)"></i>±0.25% 走平區間</span>' +
+      '</div>';
+    cards.appendChild(card);
+
+    setupChart("cv-" + idx, "hb-" + idx, st);
+  });
+}
+
+function formatHover(d) {
+  const slCls = d.slope > 0 ? "pos" : (d.slope < 0 ? "neg" : "");
+  return '<span><b>' + d.date + '</b></span>' +
+         '<span>開 <b>' + d.o.toFixed(2) + '</b> 高 <b>' + d.h.toFixed(2) + '</b> 低 <b>' + d.l.toFixed(2) + '</b> 收 <b>' + d.c.toFixed(2) + '</b></span>' +
+         '<span>量 <b>' + d.v.toLocaleString() + '</b>張</span>' +
+         '<span>上 <b>' + d.up.toFixed(2) + '</b> 中 <b>' + d.ma.toFixed(2) + '</b> 下 <b>' + d.lo.toFixed(2) + '</b></span>' +
+         '<span>下軌斜率 <b class="' + slCls + '">' + fmtPct(d.slope, 2) + '</b></span>';
+}
+
+function setupChart(canvasId, hoverId, st) {
+  const cv = document.getElementById(canvasId);
+  const hb = document.getElementById(hoverId);
+  const data = st.series;
+
+  function draw(hoverIdx = -1) {
+    const ctx = cv.getContext("2d");
+    const W = cv.width, H = cv.height;
+    const padL = 68, padR = 20, padT = 18;
+    const priceH = 305;
+    const volTop = padT + priceH + 10;
+    const volH = 56;
+    const slopeTop = volTop + volH + 26;
+    const slopeH = H - slopeTop - 32;
+    const plotW = W - padL - padR;
+    const n = data.length;
+    const stepX = plotW / Math.max(1, n);
+
+    ctx.clearRect(0, 0, W, H);
+
+    let pMin = Infinity, pMax = -Infinity, vMax = 1, sMaxAbs = 0.6;
+    data.forEach(d => {
+      pMin = Math.min(pMin, d.l, d.lo);
+      pMax = Math.max(pMax, d.h, d.up);
+      vMax = Math.max(vMax, d.v);
+      sMaxAbs = Math.max(sMaxAbs, Math.abs(d.slope));
+    });
+    const pPad = (pMax - pMin) * 0.06 || 1;
+    pMin -= pPad; pMax += pPad;
+    const sLim = sMaxAbs * 1.15;
+
+    const xAt = i => padL + (i + 0.5) * stepX;
+    const yPrice = v => padT + (pMax - v) / (pMax - pMin) * priceH;
+    const yVol = v => volTop + volH - (v / vMax) * volH;
+    const ySlope = v => slopeTop + (sLim - v) / (2 * sLim) * slopeH;
+
+    const hiDays = MODE === "hook" ? st.pos_run_days : FLAT_DAYS;
+    const hiStart = Math.max(0, n - hiDays);
+    ctx.fillStyle = MODE === "hook" ? "rgba(251, 113, 133, 0.10)" : "rgba(56, 189, 248, 0.10)";
+    ctx.fillRect(padL + hiStart * stepX, padT, (n - hiStart) * stepX, priceH);
+    ctx.fillRect(padL + hiStart * stepX, slopeTop, (n - hiStart) * stepX, slopeH);
+
+    ctx.strokeStyle = "#1b263b"; ctx.lineWidth = 1;
+    ctx.fillStyle = "#94a3b8"; ctx.font = "17px Segoe UI"; ctx.textAlign = "right";
+    for (let g = 0; g <= 4; g++) {
+      const val = pMin + (pMax - pMin) * g / 4;
+      const y = yPrice(val);
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+      ctx.fillText(val >= 1000 ? val.toFixed(0) : val.toFixed(1), padL - 8, y + 5);
+    }
+
+    ctx.beginPath();
+    data.forEach((d, i) => { const x = xAt(i), y = yPrice(d.up); i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); });
+    for (let i = n - 1; i >= 0; i--) ctx.lineTo(xAt(i), yPrice(data[i].lo));
+    ctx.closePath();
+    ctx.fillStyle = "rgba(100, 116, 139, 0.13)";
+    ctx.fill();
+
+    function drawLine(fn, color, width) {
+      ctx.beginPath();
+      data.forEach((d, i) => { const x = xAt(i), y = yPrice(fn(d)); i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); });
+      ctx.strokeStyle = color; ctx.lineWidth = width; ctx.stroke();
+    }
+    drawLine(d => d.up, "#64748b", 1.8);
+    drawLine(d => d.ma, "#f59e0b", 2.2);
+    drawLine(d => d.lo, MODE === "hook" ? "#fb7185" : "#38bdf8", 3.6);
+
+    const cw = Math.max(4, stepX * 0.56);
+    data.forEach((d, i) => {
+      const x = xAt(i);
+      const isUp = d.c >= d.o;
+      const col = isUp ? "#ef4444" : "#22c55e";
+      ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(x, yPrice(d.h)); ctx.lineTo(x, yPrice(d.l)); ctx.stroke();
+      const y1 = yPrice(Math.max(d.o, d.c));
+      const y2 = yPrice(Math.min(d.o, d.c));
+      ctx.fillRect(x - cw / 2, y1, cw, Math.max(2, y2 - y1));
+
+      ctx.fillStyle = isUp ? "rgba(239,68,68,0.45)" : "rgba(34,197,94,0.45)";
+      const vy = yVol(d.v);
+      ctx.fillRect(x - cw / 2, vy, cw, volTop + volH - vy);
+    });
+
+    ctx.fillStyle = "#64748b"; ctx.font = "14px Segoe UI"; ctx.textAlign = "right";
+    ctx.fillText("量(張)", padL - 8, volTop + 16);
+
+    ctx.fillStyle = "#94a3b8"; ctx.textAlign = "left"; ctx.font = "16px Segoe UI";
+    ctx.fillText("下通道每日斜率 (%)", padL, slopeTop - 6);
+
+    const yF1 = ySlope(0.25), yF2 = ySlope(-0.25);
+    ctx.fillStyle = "rgba(250, 204, 21, 0.12)";
+    ctx.fillRect(padL, yF1, plotW, Math.max(2, yF2 - yF1));
+
+    const yZero = ySlope(0);
+    ctx.strokeStyle = "#64748b"; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(padL, yZero); ctx.lineTo(W - padR, yZero); ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = "#94a3b8"; ctx.textAlign = "right"; ctx.font = "15px Segoe UI";
+    [sLim * 0.82, 0, -sLim * 0.82].forEach(v => {
+      ctx.fillText((v > 0 ? "+" : "") + v.toFixed(1) + "%", padL - 8, ySlope(v) + 5);
+    });
+
+    const bw = Math.max(4, stepX * 0.5);
+    data.forEach((d, i) => {
+      const x = xAt(i);
+      const yv = ySlope(d.slope);
+      ctx.fillStyle = d.slope >= 0 ? "rgba(239, 68, 68, 0.78)" : "rgba(34, 197, 94, 0.78)";
+      ctx.fillRect(x - bw / 2, Math.min(yZero, yv), bw, Math.max(2, Math.abs(yv - yZero)));
+    });
+
+    if (hoverIdx >= 0 && hoverIdx < n) {
+      const hx = xAt(hoverIdx);
+      ctx.strokeStyle = "rgba(226,232,240,0.45)";
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(hx, padT); ctx.lineTo(hx, slopeTop + slopeH); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    ctx.fillStyle = "#94a3b8"; ctx.textAlign = "center"; ctx.font = "15px Segoe UI";
+    const ticks = [0, Math.floor(n * 0.25), Math.floor(n * 0.5), Math.floor(n * 0.75), n - 1];
+    ticks.forEach(i => { if (data[i]) ctx.fillText(data[i].date.slice(5), xAt(i), H - 8); });
+  }
+
+  draw(-1);
+  cv.onmousemove = (e) => {
+    const rect = cv.getBoundingClientRect();
+    const scaleX = cv.width / rect.width;
+    const mx = (e.clientX - rect.left) * scaleX;
+    const padL = 68, padR = 20, plotW = cv.width - padL - padR;
+    const idx = Math.floor((mx - padL) / (plotW / data.length));
+    if (idx >= 0 && idx < data.length) {
+      hb.innerHTML = formatHover(data[idx]);
+      draw(idx);
+    }
+  };
+  cv.onmouseleave = () => {
+    hb.innerHTML = formatHover(data[data.length - 1]);
+    draw(-1);
+  };
+}
+
+document.getElementById("searchInput").oninput = (e) => { state.search = e.target.value.trim(); render(); };
+document.getElementById("industrySelect").onchange = (e) => { state.industry = e.target.value; render(); };
+document.getElementById("sortSelect").onchange = (e) => { state.sort = e.target.value; render(); };
+document.querySelectorAll(".chip").forEach(ch => {
+  ch.onclick = () => {
+    const f = ch.dataset.filter;
+    if (f === "vol1000") {
+      state.vol1000 = !state.vol1000;
+      ch.classList.toggle("active", state.vol1000);
+    } else if (f === "below_ma") {
+      state.maPos = (state.maPos === "below") ? "all" : "below";
+      document.querySelector('[data-filter="below_ma"]').classList.toggle("active", state.maPos === "below");
+      document.querySelector('[data-filter="above_ma"]').classList.toggle("active", false);
+    } else if (f === "above_ma") {
+      state.maPos = (state.maPos === "above") ? "all" : "above";
+      document.querySelector('[data-filter="above_ma"]').classList.toggle("active", state.maPos === "above");
+      document.querySelector('[data-filter="below_ma"]').classList.toggle("active", false);
+    }
+    render();
+  };
+});
+
+render();
+</script>
+</body>
+</html>
